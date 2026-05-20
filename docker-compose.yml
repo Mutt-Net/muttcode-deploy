@@ -23,7 +23,7 @@ services:
     network_mode: host
     restart: unless-stopped
     environment:
-      MUTTDASH_HOST: localhost
+      MUTTDASH_HOST: 192.168.0.224
 
   muttlogbook:
     build:
