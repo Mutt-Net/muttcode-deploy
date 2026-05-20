@@ -1,0 +1,102 @@
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  muttdash:
+    build:
+      context: ../MuttDash
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      MUTTDASH_HOST: localhost
+
+  muttlogbook:
+    build:
+      context: ../mutt-motor-tracking
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://muttlogbook:${POSTGRES_PASSWORD}@localhost:5432/muttlogbook
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  muttsniffer:
+    build:
+      context: ../MuttSniffer
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://muttsniffer:${POSTGRES_PASSWORD}@localhost:5432/muttsniffer
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  muttbooks:
+    build:
+      context: ../MuttBooks
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://muttbooks:${POSTGRES_PASSWORD}@localhost:5432/muttbooks
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  muttnotes:
+    build:
+      context: ../MuttNotes
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://muttnotes:${POSTGRES_PASSWORD}@localhost:5432/muttnotes
+      MUTTMOTOR_URL: http://localhost:5001
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mutthome:
+    build:
+      context: ../MuttHome
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - /home/mutt/muttcode/secrets/mutthome/token.json:/app/token.json:ro
+      - /home/mutt/muttcode/secrets/mutthome/credentials.json:/app/credentials.json:ro
+
+  muttagent:
+    build:
+      context: ../MuttAgent
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://muttagent:${POSTGRES_PASSWORD}@localhost:5432/muttagent
+      OLLAMA_URL: http://192.168.0.224:11434/v1
+      OLLAMA_MODEL: qwen2.5:3b
+      MUTTMOTOR_URL: http://localhost:5001
+      MUTTSNIFFER_URL: http://localhost:5002
+      MUTTBOOKS_URL: http://localhost:5003
+      MUTTNOTES_URL: http://localhost:5004
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
