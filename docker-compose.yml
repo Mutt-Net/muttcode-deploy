@@ -98,5 +98,35 @@ services:
       postgres:
         condition: service_healthy
 
+  redis:
+    image: redis:7-alpine
+    network_mode: host
+    restart: "no"
+
+  upscayl:
+    image: ghcr.io/upscayl/upscayl-ncnn:latest
+    network_mode: host
+    restart: "no"
+    volumes:
+      - ../MuttCUES-API/uploads:/app/input
+      - ../MuttCUES-API/outputs:/app/output
+      - upscayl-models:/app/models
+
+  muttcues-api:
+    build:
+      context: ../MuttCUES-API
+    network_mode: host
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://muttcues:${POSTGRES_PASSWORD}@localhost:5432/muttcues
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      UPLOAD_DIR: /app/uploads
+      SECURITY_PUBLIC_ENDPOINTS: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres-data:
+  upscayl-models:

@@ -16,4 +16,7 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-E
 
     CREATE USER muttagent WITH PASSWORD '$POSTGRES_PASSWORD';
     CREATE DATABASE muttagent OWNER muttagent;
+
+    CREATE USER muttcues WITH PASSWORD '$POSTGRES_PASSWORD';
+    CREATE DATABASE muttcues OWNER muttcues;
 EOSQL
