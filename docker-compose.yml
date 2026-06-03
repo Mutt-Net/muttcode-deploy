@@ -98,10 +98,24 @@ services:
       postgres:
         condition: service_healthy
 
+  muttcues-pipeline:
+    build:
+      context: ../MuttCUES-Pipeline
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      MUTTCUES_API_URL: http://localhost:8080
+      PIPELINE_DATA_DIR: /app/data
+    volumes:
+      - pipeline-data:/app/data
+      - "${STALKER_GAMMA_DIR:-./stalker-gamma}:/mnt/stalker-gamma"
+    depends_on:
+      - muttcues-api
+
   redis:
     image: redis:7-alpine
     network_mode: host
-    restart: "no"
+    restart: unless-stopped
 
   upscayl:
     image: ghcr.io/upscayl/upscayl-ncnn:latest
@@ -115,10 +129,14 @@ services:
   muttcues-api:
     build:
       context: ../MuttCUES-API
+      dockerfile: Dockerfile.api
     network_mode: host
-    restart: "no"
+    restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://muttcues:${POSTGRES_PASSWORD}@localhost:5432/muttcues
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/muttcues
+      SPRING_DATASOURCE_USERNAME: muttcues
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
       REDIS_HOST: localhost
       REDIS_PORT: 6379
       UPLOAD_DIR: /app/uploads
@@ -130,3 +148,4 @@ services:
 volumes:
   postgres-data:
   upscayl-models:
+  pipeline-data:
